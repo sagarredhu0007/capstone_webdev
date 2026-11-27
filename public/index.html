@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusSync — University Campus Management System</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">CS</div>
+      <div>
+        <h1>CampusSync ERP</h1>
+        <span class="subtitle">University Campus Management System &middot; Node.js + Express + MongoDB + Socket.IO</span>
+      </div>
+    </div>
+
+    <div class="session-controls">
+      <div class="socket-pill" id="socketStatus">
+        <span class="dot offline" id="socketDot"></span>
+        <span id="socketLabel">Socket Disconnected</span>
+      </div>
+      <div id="activeUserBox" class="user-chip hidden">
+        <span id="userNameLabel"></span>
+        <span class="role-badge" id="userRoleBadge"></span>
+        <button class="btn btn-outline btn-sm" id="logoutBtn">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Login / Quick Role Switcher Card -->
+    <section id="authSection" class="card auth-card">
+      <div class="auth-grid">
+        <div>
+          <h2>Sign In to Campus Portal</h2>
+          <p class="muted">Authenticate with JWT Access &amp; Refresh tokens. Select a pre-seeded evaluation persona below or enter credentials manually.</p>
+
+          <form id="loginForm" class="form-stack">
+            <div class="form-group">
+              <label for="loginEmail">University Email</label>
+              <input type="email" id="loginEmail" value="admin@campus.edu.in" required />
+            </div>
+            <div class="form-group">
+              <label for="loginPassword">Password</label>
+              <input type="password" id="loginPassword" value="Password@123" required />
+            </div>
+            <button type="submit" class="btn btn-primary">Authenticate &amp; Connect Socket.IO</button>
+          </form>
+        </div>
+
+        <div class="persona-panel">
+          <h3>Quick Demo Personas (1-Click Switch)</h3>
+          <p class="muted small">All seeded accounts use bcrypt-hashed password <code>Password@123</code>.</p>
+          <div class="persona-list">
+            <button type="button" class="persona-btn" data-email="admin@campus.edu.in">
+              <strong>Dr. Rajeshwar Verma</strong>
+              <span class="tag tag-admin">Administrator</span>
+              <small>Manage users, courses, sections, reports &amp; university notices</small>
+            </button>
+            <button type="button" class="persona-btn" data-email="meera.krishnan@campus.edu.in">
+              <strong>Prof. Meera Krishnan</strong>
+              <span class="tag tag-faculty">Faculty (CSE)</span>
+              <small>Teaches CSE304 (SEC-A) &amp; CSE311 &middot; Mark &amp; audit attendance</small>
+            </button>
+            <button type="button" class="persona-btn" data-email="aarav.sharma@student.campus.edu.in">
+              <strong>Aarav Sharma (23CSE1001)</strong>
+              <span class="tag tag-student">Student (83.3%)</span>
+              <small>Enrolled in CSE304, CSE302, CSE311 &middot; Good standing</small>
+            </button>
+            <button type="button" class="persona-btn" data-email="rohan.kulkarni@student.campus.edu.in">
+              <strong>Rohan Kulkarni (23CSE1003)</strong>
+              <span class="tag tag-warn">Student (50% Shortage)</span>
+              <small>Triggers low-attendance threshold alerts &amp; audit trail view</small>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Authenticated Workspace -->
+    <div id="dashboardSection" class="hidden">
+      <div class="PersonaSwitcherBar card">
+        <span>Quick Switch Role for Evaluation:</span>
+        <button class="btn btn-sm btn-outline quick-switch" data-email="admin@campus.edu.in">Admin</button>
+        <button class="btn btn-sm btn-outline quick-switch" data-email="meera.krishnan@campus.edu.in">Faculty (Prof. Meera)</button>
+        <button class="btn btn-sm btn-outline quick-switch" data-email="arvind.deshmukh@campus.edu.in">Faculty (Dr. Arvind)</button>
+        <button class="btn btn-sm btn-outline quick-switch" data-email="aarav.sharma@student.campus.edu.in">Student (Aarav)</button>
+        <button class="btn btn-sm btn-outline quick-switch" data-email="rohan.kulkarni@student.campus.edu.in">Student (Rohan - Shortage)</button>
+        <button class="btn btn-sm btn-outline" id="refreshJwtBtn" title="Test POST /api/auth/refresh rotation">Rotate JWT Token</button>
+      </div>
+
+      <div class="workspace-layout">
+        <div class="main-column">
+          <!-- KPI Row (Admin / Faculty) -->
+          <div id="kpiGrid" class="kpi-grid hidden"></div>
+
+          <!-- Role Specific Tabs -->
+          <div class="tabs" id="navTabs"></div>
+
+          <!-- Dynamic Tab Content -->
+          <div id="tabContent" class="card"></div>
+        </div>
+
+        <!-- Real-Time Socket.IO & Event Stream Sidebar -->
+        <aside class="side-column">
+          <div class="card live-feed-card">
+            <div class="card-header-row">
+              <h3>Real-Time Socket.IO Stream</h3>
+              <button class="btn btn-xs btn-outline" id="clearFeedBtn">Clear</button>
+            </div>
+            <p class="muted small">Live WebSocket events pushed via Node <code>EventEmitter</code> &rarr; <code>Socket.IO</code> rooms.</p>
+            <div id="socketRoomsList" class="rooms-wrap"></div>
+            <ul id="liveEventFeed" class="event-feed">
+              <li class="muted small">Waiting for real-time events...</li>
+            </ul>
+          </div>
+
+          <div class="card live-feed-card">
+            <h3>Last API Call Inspector</h3>
+            <p class="muted small">Live HTTP status &amp; JSON response from Express MVC backend.</p>
+            <div id="apiInspectorMeta" class="inspector-meta">GET /api/health</div>
+            <pre id="apiInspectorBody" class="code-box">{}</pre>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
