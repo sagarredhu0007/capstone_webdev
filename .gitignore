@@ -1,0 +1,19 @@
+# Node modules & package lock caches
+node_modules/
+.npm/
+
+# Environment variables (never commit secrets!)
+.env
+.env.local
+.env.production
+
+# Local runtime & database snapshots
+.data/
+logs/
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
